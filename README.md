@@ -81,7 +81,7 @@ flowchart LR
 | OLED SSD1306 128×64 (I2C) | Hiển thị giờ, ngày, thông số |
 | Còi buzzer (loại active 5V) + transistor NPN + điện trở | Phát âm thanh cảnh báo khi không khí kém |
 | 8 công tắc hành trình | Mỗi bàn: 1 vị trí ngồi, 1 vị trí để đồ |
-| 4 LED (hoặc LED RGB/WS2812B) | Hiển thị trạng thái từng bàn |
+| 4 LED đơn (kèm điện trở hạn dòng) | Hiển thị trạng thái từng bàn bằng cách sáng, tắt hoặc nháy |
 | 4 mã QR in giấy (có thể ép plastic) | Dán tại mỗi bàn, dẫn đến biểu mẫu đăng ký của bàn đó |
 
 **Chi phí dự kiến:** khoảng 300–400 nghìn đồng (chưa gồm ESP32). Mã QR chỉ tốn chi phí in ấn không đáng kể.
@@ -109,12 +109,14 @@ flowchart LR
 
 Mỗi bàn có hai đầu vào số: **có người** (công tắc tại vị trí ngồi) và **có đồ** (công tắc tại vị trí để đồ). Tín hiệu được lọc nhiễu tiếp điểm (debounce) và có độ trễ ngắn để việc đứng dậy trong thời gian ngắn không bị coi là rời đi.
 
-| Trạng thái | Điều kiện | Màu LED |
+| Trạng thái | Điều kiện | LED tại bàn |
 |---|---|---|
-| Trống | Không đồ, không người | Xanh lá |
-| Có người | Có người ngồi | Xanh dương |
-| Tạm vắng | Có đồ, không người, chưa quá thời gian chờ | Vàng |
-| Quên đồ | Có đồ, không người, đã quá thời gian chờ | Đỏ |
+| Trống | Không đồ, không người | Tắt |
+| Có người | Có người ngồi | Sáng liên tục |
+| Tạm vắng | Có đồ, không người, chưa quá thời gian chờ | Nháy chậm (ví dụ 1 giây sáng, 1 giây tắt) |
+| Quên đồ | Có đồ, không người, đã quá thời gian chờ | Nháy nhanh (ví dụ 0,2 giây sáng, 0,2 giây tắt) |
+
+Kiểu nháy của LED được tạo bằng `millis()` (không dùng `delay()`), mỗi bàn một LED nối một chân GPIO qua điện trở hạn dòng.
 
 ```mermaid
 stateDiagram-v2
