@@ -11,7 +11,7 @@
 
 Đề tài xây dựng hệ thống IoT trên mô hình phòng tự học thu nhỏ gồm 4 bàn, thực hiện đồng thời ba chức năng:
 
-1. **Giám sát môi trường:** đo nhiệt độ, độ ẩm và chỉ số chất lượng không khí; hiển thị luân phiên cùng ngày giờ trên màn hình OLED; tự động bật quạt thông gió khi chất lượng không khí vượt ngưỡng cho phép.
+1. **Giám sát môi trường:** đo nhiệt độ, độ ẩm và chỉ số chất lượng không khí; hiển thị luân phiên cùng ngày giờ trên màn hình OLED; tự động bật còi cảnh báo khi chất lượng không khí vượt ngưỡng cho phép.
 2. **Phát hiện đồ bỏ quên:** mỗi bàn được trang bị hai cảm biến độc lập xác định "có người" và "có đồ". Khi bàn có đồ nhưng không có người vượt quá thời gian chờ cấu hình, hệ thống chuyển sang trạng thái **"Quên đồ"** và hiển thị cảnh báo trên bản đồ phòng tại dashboard.
 3. **Thông báo qua email cho sinh viên:** mỗi bàn được dán một mã QR. Sinh viên ngồi vào bàn quét mã, nhập mã sinh viên; hệ thống suy ra địa chỉ email `<mã sinh viên>@hus.edu.vn` và tự động gửi thư nhắc khi bàn của sinh viên đó chuyển sang trạng thái "Quên đồ".
 
@@ -25,13 +25,13 @@ Dữ liệu cảm biến được trao đổi qua giao thức **MQTT** (broker c
 
 **Khó liên lạc với chủ đồ.** Ngay cả khi hệ thống phát hiện được bàn bị bỏ quên đồ, cảnh báo trên dashboard chỉ đến được người quản lý, còn người cần được nhắc là sinh viên đã rời đi thì không nhận được thông tin. Phòng tự học không có sổ đăng ký chỗ ngồi nên không biết ai đang ngồi ở bàn nào.
 
-**Hướng giải quyết.** Sử dụng cảm biến để thu thập hai nhóm thông tin khách quan: điều kiện môi trường của phòng và tình trạng từng bàn (có người, có đồ). Thông tin được cung cấp từ xa cho người quản lý và sinh viên, trong khi việc thông gió được thiết bị tự động xử lý. Để liên lạc với chủ đồ, mỗi bàn có mã QR dẫn đến biểu mẫu nhập mã sinh viên, từ đó hệ thống biết bàn đang thuộc về ai và gửi email nhắc khi cần. Cách này tận dụng quy ước email của trường (`<mã sinh viên>@hus.edu.vn`) nên sinh viên không phải tạo tài khoản hay cài thêm ứng dụng.
+**Hướng giải quyết.** Sử dụng cảm biến để thu thập hai nhóm thông tin khách quan: điều kiện môi trường của phòng và tình trạng từng bàn (có người, có đồ). Thông tin được cung cấp từ xa cho người quản lý và sinh viên, trong khi việc cảnh báo chất lượng không khí bằng còi được thiết bị tự động xử lý. Để liên lạc với chủ đồ, mỗi bàn có mã QR dẫn đến biểu mẫu nhập mã sinh viên, từ đó hệ thống biết bàn đang thuộc về ai và gửi email nhắc khi cần. Cách này tận dụng quy ước email của trường (`<mã sinh viên>@hus.edu.vn`) nên sinh viên không phải tạo tài khoản hay cài thêm ứng dụng.
 
 ## 3. Mục tiêu và phạm vi
 
 **Mục tiêu**
 - Đo và hiển thị nhiệt độ, độ ẩm, chất lượng không khí theo thời gian thực.
-- Điều khiển quạt theo ngưỡng, hỗ trợ hai chế độ Auto và Manual.
+- Phát cảnh báo bằng còi khi chất lượng không khí vượt ngưỡng, hỗ trợ hai chế độ Auto (tự kêu theo ngưỡng) và Mute (tắt tiếng).
 - Xác định trạng thái từng bàn (Trống, Có người, Tạm vắng, Quên đồ) và hiển thị trên bản đồ phòng.
 - Điều khiển và cấu hình thông số (ngưỡng không khí, thời gian chờ) từ xa qua Node-RED.
 - Cho phép sinh viên đăng ký chỗ ngồi bằng cách quét mã QR tại bàn và nhập mã sinh viên.
@@ -54,14 +54,14 @@ flowchart LR
         QR["Mã QR dán tại mỗi bàn"]
     end
     subgraph ESP["ESP32"]
-        MCU["Đọc cảm biến, máy trạng thái bàn,<br/>điều khiển quạt"]
+        MCU["Đọc cảm biến, máy trạng thái bàn,<br/>điều khiển còi"]
     end
     DHT["DHT22<br/>nhiệt độ, độ ẩm"] --> MCU
     MQ["MQ-135<br/>chất lượng không khí"] --> MCU
     DESKS --> MCU
     MCU --> LEDS
     MCU --> OLED["OLED SSD1306<br/>giờ, ngày, thông số"]
-    MCU --> FAN["Quạt thông gió<br/>(qua MOSFET)"]
+    MCU --> BUZZER["Còi cảnh báo<br/>(qua transistor)"]
     NTP["NTP server"] --> MCU
     MCU <-->|WiFi| BROKER[("MQTT Broker")]
     BROKER <--> NR["Node-RED + Dashboard"]
@@ -79,7 +79,7 @@ flowchart LR
 | DHT22 | Đo nhiệt độ, độ ẩm |
 | MQ-135 | Đo chỉ số chất lượng không khí tương đối |
 | OLED SSD1306 128×64 (I2C) | Hiển thị giờ, ngày, thông số |
-| Quạt 5V + MOSFET + diode | Thông gió |
+| Còi buzzer (loại active 5V) + transistor NPN + điện trở | Phát âm thanh cảnh báo khi không khí kém |
 | 8 công tắc hành trình | Mỗi bàn: 1 vị trí ngồi, 1 vị trí để đồ |
 | 4 LED (hoặc LED RGB/WS2812B) | Hiển thị trạng thái từng bàn |
 | 4 mã QR in giấy (có thể ép plastic) | Dán tại mỗi bàn, dẫn đến biểu mẫu đăng ký của bàn đó |
@@ -94,15 +94,15 @@ flowchart LR
 
 ## 6. Nguyên lý hoạt động
 
-### 6.1. Giám sát môi trường, điều khiển quạt và hiển thị
+### 6.1. Giám sát môi trường, cảnh báo bằng còi và hiển thị
 
 - DHT22 và MQ-135 được đọc theo chu kỳ 2–5 giây, giá trị được làm mượt bằng trung bình trượt.
 - Giá trị MQ-135 được quy đổi thành chỉ số 0–100 và phân loại thành ba mức: Tốt, Trung bình, Kém.
-- **Điều khiển quạt có trễ (hysteresis):** quạt bật khi chỉ số vượt ngưỡng trên và chỉ tắt khi xuống dưới ngưỡng dưới, tránh đóng ngắt liên tục. Các ngưỡng ban đầu là giá trị dự kiến, sẽ được hiệu chỉnh qua thực nghiệm.
+- **Cảnh báo bằng còi có trễ (hysteresis):** còi bắt đầu kêu khi chỉ số vượt ngưỡng trên và chỉ ngừng khi xuống dưới ngưỡng dưới, tránh bật tắt liên tục. Còi kêu ngắt quãng (ví dụ 0,5 giây kêu, 1,5 giây nghỉ, tạo bằng `millis()`) để đỡ gây khó chịu trong phòng học. Ở chế độ **Mute**, còi không kêu nhưng chỉ số và cảnh báo vẫn hiển thị trên OLED và dashboard. Các ngưỡng ban đầu là giá trị dự kiến, sẽ được hiệu chỉnh qua thực nghiệm.
 - **OLED hiển thị luân phiên** bằng `millis()` (không dùng `delay()`), mỗi trang 4–5 giây:
   1. Giờ và ngày (đồng bộ NTP, múi giờ UTC+7)
   2. Nhiệt độ và độ ẩm
-  3. Chất lượng không khí và trạng thái quạt
+  3. Chất lượng không khí và trạng thái còi
   4. Tóm tắt trạng thái các bàn
 
 ### 6.2. Máy trạng thái của bàn
@@ -197,11 +197,11 @@ Hệ thống sử dụng broker công khai (HiveMQ hoặc EMQX). Do broker công
 | Topic | Hướng | Nội dung |
 |---|---|---|
 | `.../room/env` | ESP32 → Node-RED | JSON: nhiệt độ, độ ẩm, chỉ số không khí |
-| `.../room/fan/state` | ESP32 → Node-RED | Trạng thái và chế độ của quạt |
-| `.../room/fan/cmd` | Node-RED → ESP32 | `auto` / `on` / `off` |
+| `.../room/buzzer/state` | ESP32 → Node-RED | Trạng thái (đang kêu / im) và chế độ của còi |
+| `.../room/buzzer/cmd` | Node-RED → ESP32 | `auto` / `mute` / `test` |
 | `.../desk/<id>/state` | ESP32 → Node-RED | JSON: có đồ, có người, trạng thái, thời gian chờ |
 | `.../config/timeout` | Node-RED → ESP32 | Thời gian chờ (giây) |
-| `.../config/air_threshold` | Node-RED → ESP32 | Ngưỡng bật/tắt quạt |
+| `.../config/air_threshold` | Node-RED → ESP32 | Ngưỡng bật/tắt còi |
 | `.../status` | ESP32 → Node-RED | `online` / `offline` (Last Will and Testament) |
 
 Ví dụ bản tin (dự kiến):
@@ -229,8 +229,8 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
 ## 8. Dashboard Node-RED
 
 - **Bản đồ phòng:** lưới 4 bàn xây dựng bằng `ui_template` (HTML/CSS), đổi màu theo bốn trạng thái ở mục 6.2; mỗi bàn hiển thị thêm mã sinh viên đã đăng ký (che một phần) hoặc "Chưa đăng ký".
-- **Môi trường:** biểu đồ nhiệt độ, độ ẩm và chỉ số không khí theo thời gian.
-- **Điều khiển:** công tắc Auto/Manual cho quạt; thanh trượt chỉnh ngưỡng không khí và thời gian chờ.
+- **Môi trường:** biểu đồ nhiệt độ, độ ẩm và chỉ số không khí theo thời gian; hiển thị cảnh báo khi còi đang kêu.
+- **Điều khiển:** công tắc Auto/Mute cho còi và nút kêu thử (`test`); thanh trượt chỉnh ngưỡng không khí và thời gian chờ.
 - **Nhật ký sự kiện:** ghi nhận các chuyển trạng thái (ví dụ: "Bàn 2 chuyển sang Quên đồ lúc 14:32"), cùng các sự kiện đăng ký bàn và gửi email (ví dụ: "Đã gửi email nhắc quên đồ cho 2300xxxx, bàn 2, lúc 14:32" hoặc "Bàn 3 quên đồ nhưng chưa có người đăng ký").
 - **Trạng thái thiết bị:** online/offline.
 - **Điều khiển thông báo:** bật/tắt chức năng gửi email, nút gửi thư thử để kiểm tra cấu hình SMTP.
@@ -242,7 +242,7 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
 - Dùng hai cảm biến độc lập (người, đồ) thay vì cảm biến chuyển động đơn thuần, tránh báo nhầm khi người học ngồi yên.
 - Gắn danh tính người dùng với bàn bằng mã QR và mã sinh viên, không cần tài khoản hay ứng dụng riêng, tận dụng quy ước email của trường để nhắc đúng người.
 - Thông báo trực tiếp đến sinh viên thay vì chỉ cảnh báo cho người quản lý, giúp chủ đồ kịp quay lại lấy.
-- Tăng độ ổn định hệ thống bằng điều khiển quạt có trễ và lọc nhiễu tiếp điểm.
+- Tăng độ ổn định hệ thống bằng cảnh báo còi có trễ và lọc nhiễu tiếp điểm.
 - Trao đổi dữ liệu hai chiều qua MQTT: dữ liệu cảm biến lên dashboard, lệnh điều khiển và cấu hình xuống thiết bị.
 - Tách bạch dữ liệu cá nhân (xử lý trong Node-RED) khỏi dữ liệu cảm biến (truyền qua broker công khai).
 
@@ -260,8 +260,8 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
 
 | Giai đoạn | Nội dung |
 |---|---|
-| 1 | Mô phỏng trên Wokwi: DHT22, MQ-135 (hoặc biến trở), OLED, quạt, nút nhấn thay công tắc |
-| 2 | Kết nối WiFi, MQTT, NTP; OLED luân phiên; quạt Auto/Manual |
+| 1 | Mô phỏng trên Wokwi: DHT22, MQ-135 (hoặc biến trở), OLED, còi buzzer, nút nhấn thay công tắc |
+| 2 | Kết nối WiFi, MQTT, NTP; OLED luân phiên; còi cảnh báo Auto/Mute |
 | 3 | Máy trạng thái 4 bàn, debounce, LED trạng thái, gửi dữ liệu MQTT |
 | 4 | Node-RED: bản đồ phòng, biểu đồ, điều khiển, nhật ký |
 | 5 | Node-RED: trang đăng ký `/checkin`, lưu liên kết bàn – sinh viên, gửi email khi Quên đồ; tạo và in mã QR |
@@ -277,7 +277,7 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
     <td align="center"><img src="images/oled.jpg" width="200"><br><sub><b>Hình 4.</b> Màn hình OLED SSD1306</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="images/fan.webp" width="200"><br><sub><b>Hình 5.</b> Quạt thông gió</sub></td>
+    <td align="center"><img src="images/buzzer.webp" width="200"><br><sub><b>Hình 5.</b> Còi buzzer cảnh báo</sub></td>
     <td align="center"><img src="images/switch.webp" width="200"><br><sub><b>Hình 6.</b> Công tắc hành trình</sub></td>
     <td align="center"><img src="images/led.webp" width="200"><br><sub><b>Hình 7.</b> LED trạng thái</sub></td>
     <td></td>
