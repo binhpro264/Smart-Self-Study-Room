@@ -279,9 +279,9 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
     <td align="center"><img src="images/oled.jpg" width="200"><br><sub><b>Hình 4.</b> Màn hình OLED SSD1306</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="images/buzzer.webp" width="200"><br><sub><b>Hình 5.</b> Còi buzzer cảnh báo</sub></td>
+    <td align="center"><img src="images/buzzer.jpg" width="200"><br><sub><b>Hình 5.</b> Còi buzzer cảnh báo</sub></td>
     <td align="center"><img src="images/switch.webp" width="200"><br><sub><b>Hình 6.</b> Công tắc hành trình</sub></td>
-    <td align="center"><img src="images/led.webp" width="200"><br><sub><b>Hình 7.</b> LED trạng thái</sub></td>
+    <td align="center"><img src="images/led.jpg" width="200"><br><sub><b>Hình 7.</b> LED trạng thái</sub></td>
     <td></td>
   </tr>
 </table>
