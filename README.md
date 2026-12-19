@@ -9,7 +9,7 @@
 
 ## 1. Giới thiệu
 
-Đề tài xây dựng hệ thống IoT trên mô hình phòng tự học thu nhỏ gồm 4 bàn, thực hiện đồng thời ba chức năng:
+Đề tài xây dựng hệ thống IoT trên mô hình phòng tự học thu nhỏ gồm 2 bàn, thực hiện đồng thời ba chức năng:
 
 1. **Giám sát môi trường:** đo nhiệt độ, độ ẩm và chỉ số chất lượng không khí; hiển thị luân phiên cùng ngày giờ trên màn hình OLED; tự động bật còi cảnh báo khi chất lượng không khí vượt ngưỡng cho phép.
 2. **Phát hiện đồ bỏ quên:** mỗi bàn được trang bị hai cảm biến độc lập xác định "có người" và "có đồ". Khi bàn có đồ nhưng không có người vượt quá thời gian chờ cấu hình, hệ thống chuyển sang trạng thái **"Quên đồ"** và hiển thị cảnh báo trên bản đồ phòng tại dashboard.
@@ -97,7 +97,7 @@ flowchart LR
 ### 6.1. Giám sát môi trường, cảnh báo bằng còi và hiển thị
 
 - DHT22 và MQ-135 được đọc theo chu kỳ 2–5 giây, giá trị được làm mượt bằng trung bình trượt.
-- Giá trị MQ-135 được quy đổi thành chỉ số 0–100 và phân loại thành ba mức: Tốt, Trung bình, Kém.
+- Giá trị MQ-135 được quy đổi thành chỉ số 0–3000 và phân loại thành ba mức: Tốt, Trung bình, Kém.
 - **Cảnh báo bằng còi có trễ (hysteresis):** còi bắt đầu kêu khi chỉ số vượt ngưỡng trên và chỉ ngừng khi xuống dưới ngưỡng dưới, tránh bật tắt liên tục. Còi kêu ngắt quãng (ví dụ 0,5 giây kêu, 1,5 giây nghỉ, tạo bằng `millis()`) để đỡ gây khó chịu trong phòng học. Ở chế độ **Mute**, còi không kêu nhưng chỉ số và cảnh báo vẫn hiển thị trên OLED và dashboard. Các ngưỡng ban đầu là giá trị dự kiến, sẽ được hiệu chỉnh qua thực nghiệm.
 - **OLED hiển thị luân phiên** bằng `millis()` (không dùng `delay()`), mỗi trang 4–5 giây:
   1. Giờ và ngày (đồng bộ NTP, múi giờ UTC+7)
@@ -144,8 +144,8 @@ stateDiagram-v2
 4. Node-RED kiểm tra dữ liệu (xem bên dưới). Nếu hợp lệ, hệ thống lưu liên kết **bàn → mã sinh viên → email** (`23001582@hus.edu.vn`) và trả về trang xác nhận.
 
 **Kiểm tra khi đăng ký**
-- Mã sinh viên đúng định dạng (8 chữ số, biểu thức chính quy `^\d{8}$`; có thể điều chỉnh theo quy định của trường).
-- Mã bàn hợp lệ (1–4).
+- Mã sinh viên đúng định dạng 8 chữ số.
+- Mã bàn hợp lệ (1-2).
 - Bàn đang ở trạng thái **Có người** tại thời điểm đăng ký, để hạn chế việc đăng ký từ xa hoặc đăng ký khi không ngồi tại bàn.
 - Giới hạn tần suất đăng ký theo địa chỉ IP và theo bàn.
 
@@ -194,7 +194,7 @@ sequenceDiagram
 
 ## 7. Giao tiếp MQTT
 
-Hệ thống sử dụng broker công khai (HiveMQ hoặc EMQX). Do broker công khai không giới hạn truy cập, tất cả topic dùng tiền tố riêng có dạng `<tiền_tố>/studyroom/...`.
+Hệ thống sử dụng broker công khai EMQX. Do broker công khai không giới hạn truy cập, tất cả topic dùng tiền tố riêng có dạng `<tiền_tố>/studyroom/...`.
 
 | Topic | Hướng | Nội dung |
 |---|---|---|
@@ -230,13 +230,9 @@ Chức năng đăng ký bàn và gửi email **không thêm topic MQTT mới**: 
 
 ## 8. Dashboard Node-RED
 
-- **Bản đồ phòng:** lưới 4 bàn xây dựng bằng `ui_template` (HTML/CSS), đổi màu theo bốn trạng thái ở mục 6.2; mỗi bàn hiển thị thêm mã sinh viên đã đăng ký (che một phần) hoặc "Chưa đăng ký".
-- **Môi trường:** biểu đồ nhiệt độ, độ ẩm và chỉ số không khí theo thời gian; hiển thị cảnh báo khi còi đang kêu.
-- **Điều khiển:** công tắc Auto/Mute cho còi và nút kêu thử (`test`); thanh trượt chỉnh ngưỡng không khí và thời gian chờ.
+- **Bản đồ phòng:** mô hình 2 bàn học xây dựng bằng `ui_template` (HTML/CSS), đổi màu theo bốn trạng thái ở mục 6.2.
+- **Môi trường:** biểu đồ nhiệt độ, độ ẩm và chỉ số không khí theo thời gian.
 - **Nhật ký sự kiện:** ghi nhận các chuyển trạng thái (ví dụ: "Bàn 2 chuyển sang Quên đồ lúc 14:32"), cùng các sự kiện đăng ký bàn và gửi email (ví dụ: "Đã gửi email nhắc quên đồ cho 2300xxxx, bàn 2, lúc 14:32" hoặc "Bàn 3 quên đồ nhưng chưa có người đăng ký").
-- **Trạng thái thiết bị:** online/offline.
-- **Điều khiển thông báo:** bật/tắt chức năng gửi email, nút gửi thư thử để kiểm tra cấu hình SMTP.
-- *Mở rộng:* thống kê số lần phát hiện quên đồ theo bàn và theo thời gian; thông báo qua Telegram; xác nhận mã sinh viên bằng OTP; gửi thư nhắc lần hai nếu đồ vẫn chưa được lấy.
 
 ## 9. Đóng góp và tính ứng dụng
 
